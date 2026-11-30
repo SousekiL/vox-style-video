@@ -51,6 +51,7 @@ const A = (seg: number, phrase: string, end = false, nth = 0): number => {
   return s.start + s.t[end ? i + phrase.length - 1 : i];
 };
 const S0 = (seg: number) => SEG[seg].start;
+const HAS = (seg: number) => seg in SEG;
 const S1 = (seg: number) => SEG[seg].start + SEG[seg].dur;
 
 // ---------------------------------------------------------------- motion helpers (continuous, 30 fps)
@@ -356,7 +357,7 @@ const Rings: React.FC<{cx: number; cy: number; ringAt: number[]; dotsAt?: number
 
 // ---------------------------------------------------------------- boards
 type Trans = 'cut' | 'whip' | 'push' | 'wipe' | 'zoom';
-type Board = {from: number; to: number; C: React.FC; dark?: boolean; trans: Trans; src?: string};
+type Board = {seg: number; from: number; to: number; C: React.FC; dark?: boolean; trans: Trans; src?: string};
 
 const CHIP_POP: ChipStyle[] = [[INK, PAPER], [PAPER, RED], [RED, PAPER]];
 const CHIP_DARK: ChipStyle[] = [[YEL, INK], [PAPER, INK], [RED, PAPER]];
@@ -1580,35 +1581,41 @@ const B15b: React.FC = () => {
 };
 
 // ---------------------------------------------------------------- board list (seconds, global)
-const BOARDS: Board[] = [
-  {from: 0, to: A(0, '他说') + 0.7, C: B0a, trans: 'cut', src: '图：《后会友期》节目画面（芒果TV）；网络截图'},
-  {from: A(0, '他说') + 0.7, to: A(0, '你最里面') - 0.3, C: B0b, dark: true, trans: 'whip'},
-  {from: A(0, '你最里面') - 0.3, to: S0(1) - 0.3, C: B0c, trans: 'push'},
-  {from: S0(1) - 0.3, to: A(1, '即使在社交网络') - 0.2, C: B1a, trans: 'wipe', src: 'Dunbar (1993, 2005)；最亲近 5 人约占 40%：Dunbar, British Academy'},
-  {from: A(1, '即使在社交网络') - 0.2, to: S0(2) - 0.3, C: B1b, dark: true, trans: 'whip', src: 'Dunbar (2016), Royal Society Open Science'},
-  {from: S0(2) - 0.3, to: A(2, '而且一起上班') - 0.2, C: B2a, trans: 'push', src: 'Hall (2018), Journal of Social and Personal Relationships'},
-  {from: A(2, '而且一起上班') - 0.2, to: S0(3) - 0.3, C: B2b, trans: 'whip', src: 'Hall (2018)'},
-  {from: S0(3) - 0.3, to: S0(4) - 0.3, C: B3, trans: 'wipe', src: '美国时间利用调查（ATUS）2003–2024，按年龄平滑'},
-  {from: S0(4) - 0.3, to: S0(6) - 0.3, C: B4, dark: true, trans: 'push', src: 'ATUS，Our World in Data 整理；单位：分钟/天'},
-  {from: S0(6) - 0.3, to: S0(7) - 0.3, C: B6, trans: 'whip', src: '据 ATUS 各年龄每天跟朋友的时间累加'},
-  {from: S0(7) - 0.3, to: S0(8) - 0.3, C: B7, trans: 'push', src: '国家统计局《2018 年全国时间利用调查公报》'},
-  {from: S0(8) - 0.3, to: A(8, '中国大陆 18 到 29') - 0.3, C: B8a, dark: true, trans: 'wipe', src: 'ISSP 2017 社会网络与社会资源（GESIS ZA6980）'},
-  {from: A(8, '中国大陆 18 到 29') - 0.3, to: S0(9) - 0.3, C: B8b, trans: 'whip', src: 'ISSP 2017，中国大陆样本'},
-  {from: S0(9) - 0.3, to: S0(10) - 0.3, C: B9, dark: true, trans: 'push', src: 'ISSP 2017'},
-  {from: S0(10) - 0.3, to: S0(11) - 0.3, C: B10, trans: 'wipe', src: 'ISSP 2017'},
-  {from: S0(11) - 0.3, to: S0(12) - 0.3, C: B11, trans: 'whip', src: 'ISSP 2017，中国大陆样本'},
-  {from: S0(12) - 0.3, to: A(12, '荷兰一项') - 0.2, C: B12a, trans: 'push', src: 'Roberts & Dunbar (2015), Human Nature；曲线为示意'},
-  {from: A(12, '荷兰一项') - 0.2, to: S0(13) - 0.3, C: B12b, dark: true, trans: 'whip', src: 'Mollenhorst, Völker & Flap (2014), Social Networks；点阵为示意'},
-  {from: S0(13) - 0.3, to: A(13, '如果放回平常') - 0.2, C: B13a, trans: 'wipe', src: '18 天 × 每天清醒 16 小时'},
-  {from: A(13, '如果放回平常') - 0.2, to: A(13, '同样是 18 天') - 0.2, C: B13b, dark: true, trans: 'whip', src: 'ATUS；国家统计局 2018'},
-  {from: A(13, '同样是 18 天') - 0.2, to: S0(14) - 0.3, C: B13c, dark: true, trans: 'zoom', src: '国家统计局 2018：每天社会交往 24 分钟 × 18 天'},
-  {from: S0(14) - 0.3, to: A(14, '每一岁都用') - 0.2, C: B14a, trans: 'push', src: '示意'},
-  {from: A(14, '每一岁都用') - 0.2, to: A(14, '一个 30 岁的人') - 0.2, C: B14b, trans: 'whip', src: 'Dunbar；ATUS；WHO 生命表（中国，2019）'},
-  {from: A(14, '一个 30 岁的人') - 0.2, to: A(14, '而且这个位置上') - 0.2, C: B14c, dark: true, trans: 'wipe', src: '本文估算：ATUS 频率与时长 × 8% × 两人都健在的概率'},
-  {from: A(14, '而且这个位置上') - 0.2, to: S0(15) - 0.3, C: B14d, dark: true, trans: 'push', src: '本文估算，考虑约每年一成的淡出'},
-  {from: S0(15) - 0.3, to: A(15, '你在最里面') - 0.4, C: B15a, trans: 'whip'},
-  {from: A(15, '你在最里面') - 0.4, to: timing.total, C: B15b, dark: true, trans: 'zoom'},
+const BOARD_DEFS: Array<{seg: number; from: () => number; C: React.FC; dark?: boolean; trans: Trans; src?: string}> = [
+  {seg: 0, from: () => 0, C: B0a, trans: 'cut', src: '图：《后会友期》节目画面（芒果TV）；网络截图'},
+  {seg: 0, from: () => A(0, '他说') + 0.7, C: B0b, dark: true, trans: 'whip'},
+  {seg: 0, from: () => A(0, '你最里面') - 0.3, C: B0c, trans: 'push'},
+  {seg: 1, from: () => S0(1) - 0.3, C: B1a, trans: 'wipe', src: 'Dunbar (1993, 2005)；最亲近 5 人约占 40%：Dunbar, British Academy'},
+  {seg: 1, from: () => A(1, '即使在社交网络') - 0.2, C: B1b, dark: true, trans: 'whip', src: 'Dunbar (2016), Royal Society Open Science'},
+  {seg: 2, from: () => S0(2) - 0.3, C: B2a, trans: 'push', src: 'Hall (2018), Journal of Social and Personal Relationships'},
+  {seg: 2, from: () => A(2, '而且一起上班') - 0.2, C: B2b, trans: 'whip', src: 'Hall (2018)'},
+  {seg: 3, from: () => S0(3) - 0.3, C: B3, trans: 'wipe', src: '美国时间利用调查（ATUS）2003–2024，按年龄平滑'},
+  {seg: 4, from: () => S0(4) - 0.3, C: B4, dark: true, trans: 'push', src: 'ATUS，Our World in Data 整理；单位：分钟/天'},
+  {seg: 6, from: () => S0(6) - 0.3, C: B6, trans: 'whip', src: '据 ATUS 各年龄每天跟朋友的时间累加'},
+  {seg: 7, from: () => S0(7) - 0.3, C: B7, trans: 'push', src: '国家统计局《2018 年全国时间利用调查公报》'},
+  {seg: 8, from: () => S0(8) - 0.3, C: B8a, dark: true, trans: 'wipe', src: 'ISSP 2017 社会网络与社会资源（GESIS ZA6980）'},
+  {seg: 8, from: () => A(8, '中国大陆 18 到 29') - 0.3, C: B8b, trans: 'whip', src: 'ISSP 2017，中国大陆样本'},
+  {seg: 9, from: () => S0(9) - 0.3, C: B9, dark: true, trans: 'push', src: 'ISSP 2017'},
+  {seg: 10, from: () => S0(10) - 0.3, C: B10, trans: 'wipe', src: 'ISSP 2017'},
+  {seg: 11, from: () => S0(11) - 0.3, C: B11, trans: 'whip', src: 'ISSP 2017，中国大陆样本'},
+  {seg: 12, from: () => S0(12) - 0.3, C: B12a, trans: 'push', src: 'Roberts & Dunbar (2015), Human Nature；曲线为示意'},
+  {seg: 12, from: () => A(12, '荷兰一项') - 0.2, C: B12b, dark: true, trans: 'whip', src: 'Mollenhorst, Völker & Flap (2014), Social Networks；点阵为示意'},
+  {seg: 13, from: () => S0(13) - 0.3, C: B13a, trans: 'wipe', src: '18 天 × 每天清醒 16 小时'},
+  {seg: 13, from: () => A(13, '如果放回平常') - 0.2, C: B13b, dark: true, trans: 'whip', src: 'ATUS；国家统计局 2018'},
+  {seg: 13, from: () => A(13, '同样是 18 天') - 0.2, C: B13c, dark: true, trans: 'zoom', src: '国家统计局 2018：每天社会交往 24 分钟 × 18 天'},
+  {seg: 14, from: () => S0(14) - 0.3, C: B14a, trans: 'push', src: '示意'},
+  {seg: 14, from: () => A(14, '每一岁都用') - 0.2, C: B14b, trans: 'whip', src: 'Dunbar；ATUS；WHO 生命表（中国，2019）'},
+  {seg: 14, from: () => A(14, '一个 30 岁的人') - 0.2, C: B14c, dark: true, trans: 'wipe', src: '本文估算：ATUS 频率与时长 × 8% × 两人都健在的概率'},
+  {seg: 14, from: () => A(14, '而且这个位置上') - 0.2, C: B14d, dark: true, trans: 'push', src: '本文估算，考虑约每年一成的淡出'},
+  {seg: 15, from: () => S0(15) - 0.3, C: B15a, trans: 'whip'},
+  {seg: 15, from: () => A(15, '你在最里面') - 0.4, C: B15b, dark: true, trans: 'zoom'},
 ];
+// boards of segments that are not in this cut of the voice-over are dropped; each board runs until the next one starts
+const BOARDS: Board[] = (() => {
+  const kept = BOARD_DEFS.filter((d) => d.seg in SEG).map(({from, ...d}) => ({...d, from: from()}));
+  kept[0].from = 0;
+  return kept.map((d, i) => ({...d, to: i < kept.length - 1 ? kept[i + 1].from : timing.total}));
+})();
 
 // ---------------------------------------------------------------- transitions
 const TR = 16; // frames
@@ -1749,27 +1756,27 @@ const Chrome: React.FC<{frame: number}> = ({frame}) => {
 // ---------------------------------------------------------------- sound: transitions + key hits, quiet under the voice
 const CUE_S: Array<[number, SfxEvent, number?]> = [
   ...BOARDS.slice(1).map((b) => [b.from, b.trans === 'whip' ? 'whip' : b.trans === 'push' ? 'slide' : b.trans === 'wipe' ? 'pageTurn' : 'mapFly', -20] as [number, SfxEvent, number]),
-  [A(0, '写了一个 0'), 'scribble', -18],
-  [A(0, '写了一个 0') + 0.7, 'slam', -16],
-  [A(0, '最后去跟 AI'), 'popIn', -16],
-  [A(0, '友谊年金'), 'titleHit', -14],
-  [A(1, '乘以 3'), 'slam', -20],
-  [A(1, '约 4 个人'), 'slam', -18],
-  [A(2, '要 200 小时以上'), 'titleHit', -18],
-  [A(3, '40 岁只剩'), 'highlight', -20],
-  [A(4, '32 分钟'), 'scribble', -20],
-  [A(6, '1.8 万'), 'titleHit', -16],
-  [A(7, '24 分钟'), 'slam', -18],
-  [A(9, '中国大陆占'), 'slam', -18],
-  [A(9, '差不多每 8 个'), 'shapePop', -16],
-  [A(10, '排第 26 位'), 'stamp', -18],
-  [A(12, '只有 48%'), 'slam', -20],
-  [A(13, '一共 288'), 'titleHit', -16],
-  [A(13, '7 个多小时'), 'slam', -18],
-  [A(14, '一趟半'), 'popIn', -18],
-  [A(14, '还剩 88'), 'titleHit', -16],
-  [A(14, '不到 6 天'), 'slam', -16],
-  [A(15, '写了几个人'), 'seal', -14],
+  ...(HAS(0) ? [[A(0, '写了一个 0'), 'scribble', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(0) ? [[A(0, '写了一个 0') + 0.7, 'slam', -16] as [number, SfxEvent, number]] : []),
+  ...(HAS(0) ? [[A(0, '最后去跟 AI'), 'popIn', -16] as [number, SfxEvent, number]] : []),
+  ...(HAS(0) ? [[A(0, '友谊年金'), 'titleHit', -14] as [number, SfxEvent, number]] : []),
+  ...(HAS(1) ? [[A(1, '乘以 3'), 'slam', -20] as [number, SfxEvent, number]] : []),
+  ...(HAS(1) ? [[A(1, '约 4 个人'), 'slam', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(2) ? [[A(2, '要 200 小时以上'), 'titleHit', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(3) ? [[A(3, '40 岁只剩'), 'highlight', -20] as [number, SfxEvent, number]] : []),
+  ...(HAS(4) ? [[A(4, '32 分钟'), 'scribble', -20] as [number, SfxEvent, number]] : []),
+  ...(HAS(6) ? [[A(6, '1.8 万'), 'titleHit', -16] as [number, SfxEvent, number]] : []),
+  ...(HAS(7) ? [[A(7, '24 分钟'), 'slam', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(9) ? [[A(9, '中国大陆占'), 'slam', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(9) ? [[A(9, '差不多每 8 个'), 'shapePop', -16] as [number, SfxEvent, number]] : []),
+  ...(HAS(10) ? [[A(10, '排第 26 位'), 'stamp', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(12) ? [[A(12, '只有 48%'), 'slam', -20] as [number, SfxEvent, number]] : []),
+  ...(HAS(13) ? [[A(13, '一共 288'), 'titleHit', -16] as [number, SfxEvent, number]] : []),
+  ...(HAS(13) ? [[A(13, '7 个多小时'), 'slam', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(14) ? [[A(14, '一趟半'), 'popIn', -18] as [number, SfxEvent, number]] : []),
+  ...(HAS(14) ? [[A(14, '还剩 88'), 'titleHit', -16] as [number, SfxEvent, number]] : []),
+  ...(HAS(14) ? [[A(14, '不到 6 天'), 'slam', -16] as [number, SfxEvent, number]] : []),
+  ...(HAS(15) ? [[A(15, '写了几个人'), 'seal', -14] as [number, SfxEvent, number]] : []),
 ];
 const CUES = CUE_S.map(([s, event, db]) => ({at: Math.max(0, Math.round(s * FPS)), event, db}));
 const VO_RANGES = SEGS.map((s) => ({from: Math.round(s.start * FPS), to: Math.round((s.start + s.dur) * FPS)}));

@@ -3,6 +3,7 @@ Pure numpy synthesis (no samples, licence-clean). Writes public/audio/raw/miyou/
 Usage: python3 -I scripts/audio/miyou_bed.py --duration 433
 """
 import argparse
+import os
 import wave
 import numpy as np
 
@@ -103,6 +104,7 @@ def main():
     rms = np.sqrt(np.mean(y**2))
     y *= 10 ** (-20 / 20) / max(rms, 1e-9)  # bed RMS ≈ −20 dBFS
     y = np.clip(y, -0.98, 0.98)
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with wave.open(a.out, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
